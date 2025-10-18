@@ -1,0 +1,21 @@
+# Use Playwright image with Node.js
+FROM mcr.microsoft.com/playwright:v1.54.0-noble
+
+# Set working directory
+WORKDIR /app
+
+# Install pnpm
+RUN npm install -g pnpm@9.0.0
+
+# Copy package files
+COPY package.json pnpm-lock.yaml* ./
+
+# Install dependencies
+RUN pnpm install --frozen-lockfile
+
+# Copy rest of the application
+COPY . .
+
+# Run BDD generation and tests
+CMD ["pnpm", "test"]
+

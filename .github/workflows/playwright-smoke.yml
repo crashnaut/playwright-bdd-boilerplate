@@ -1,0 +1,37 @@
+name: Playwright BDD - Smoke Tests
+
+on:
+  schedule:
+    # Run every 6 hours
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+jobs:
+  smoke-test:
+    name: Run Smoke Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        environment: [dev, staging, production]
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Playwright BDD Docker image
+        run: docker build -f Dockerfile.playwright -t playwright-bdd .
+
+      - name: Run smoke tests against ${{ matrix.environment }}
+        run: |
+          docker run --rm \
+            -e ENVIRONMENT=${{ matrix.environment }} \
+            playwright-bdd pnpm test -- --grep @smoke
+
+      - name: Notify on failure
+        if: failure()
+        run: echo "Smoke tests failed on ${{ matrix.environment }}"
+
